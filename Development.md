@@ -1,0 +1,241 @@
+# 开发者附录
+
+## 支持的图片格式
+
+JPG、PNG、WebP、TIFF、RAW（CR2 / CR3 / NEF / ARW / DNG / ORF / RW2 等，取内嵌预览图）
+
+## API 端点
+
+| 路由 | 说明 |
+---|---
+| `GET /` | 前端页面 |
+| `GET /view/:path` | 可刷新查看器路由 |
+| `GET /api/config` | 前端配置 |
+| `GET /api/photos?sort=` | 照片列表 JSON；响应头 `x-scan-errors` / `x-scan-truncated` 报告部分扫描失败与截断 |
+| `GET /api/scan/status` | 最近一次目录扫描的错误、截断与计数 |
+| `GET /api/folders` | 照片库内的目录列表 |
+| `POST /api/cache/refresh` | 清空缩略图 / 预览图内存缓存 |
+| `GET /photos/:path` | 原图 |
+| `GET /thumb/:path` | 缩略图 |
+| `GET /preview/:path` | 预览图 |
+| `POST /api/stage` | 暂存文件操作 |
+| `GET /api/stage/list` | 待执行操作列表 |
+| `POST /api/stage/remove/{id}` | 撤销一个待执行操作 |
+| `POST /api/stage/clear` | 清空待执行操作 |
+| `POST /api/stage/apply` | 应用暂存操作 |
+| `GET /api/trash/list` | 回收站列表 |
+| `GET /api/hash/:path` | 计算 SHA256 和感知哈希 |
+| `GET /api/compare?a=&b=` | 对比两张照片 |
+| `GET /api/similar?threshold=&limit=&max_photos=` | 扫描当前照片目录，查找相似照片 |
+| `POST /api/similar/jobs?threshold=&limit=&max_photos=` | 创建后台相似照片扫描任务 |
+| `GET /api/similar/jobs/:id` | 查看后台扫描进度和结果 |
+| `GET /api/exif/lens/:path` | 读取照片的镜头型号 |
+| `POST /api/exif/update` | 保存手动 EXIF 覆盖值 |
+| `POST /api/reg/ocr` | 用机身文字识别补这张照片的机号（容器里没 tesseract 时返回 503） |
+| `GET /api/spots` | 拍摄点档案：文件夹 → 坐标 |
+| `POST /api/spots` | 保存一个拍摄点档案 |
+| `POST /api/spots/delete` | 删除一个拍摄点档案 |
+| `POST /api/spot/apply` | 把所在文件夹的档案坐标补进这张照片的 EXIF 覆盖层 |
+| `GET /api/livery/feed?airport=&day=&refresh=` | 排班提醒：按机场三字码 + `YYYY-MM-DD` 取，机场和日期都先卡格式再拼 URL |
+| `GET /api/livery/watch` | 关注表（本机手写的机号清单） |
+| `POST /api/livery/watch` | 记一台：`{registration, name, note?, documented?}`，机号按数据源那套规则规整 |
+| `POST /api/livery/watch/delete` | 删掉一台 |
+| `GET /api/admin/allow_set_dir` | 是否允许运行时切换照片目录 |
+| `POST /api/admin/set_photos_dir` | 运行时切换照片目录 |
+
+`sort` 可选值：
+
+```text
+date-asc / date-desc / name-asc / name-desc / size-desc
+```
+
+查看器路由会把当前状态写入 URL 查询参数，例如 `sort`、`view`、`scale`、`q`、`collapse`、`open`、`closed`。
+
+## 本地开发
+
+后端：
+
+```bash
+cd backend
+cargo check
+PHOTOS_DIR=/path/to/photos PORT=3000 FRONTEND_DIR=../frontend/dist cargo run
+```
+
+前端：
+
+```bash
+cd frontend
+npm ci
+npm run dev        # Vite 开发服务器，接口按 vite.config.ts 代理到后端
+npm run build      # tsc -b 类型检查 + Vite 产物输出到 frontend/dist
+```
+
+前后端分离运行时需要两份进程：后端提供 `/api`、`/photos`、`/thumb`、`/preview`，前端页面从 `frontend/dist`（或 Vite dev server）加载。
+
+构建 release：
+
+```bash
+cd frontend && npm run build
+cd ../backend && cargo build --release
+PHOTOS_DIR=/path/to/photos PORT=3000 FRONTEND_DIR=../frontend/dist ./target/release/photo-viewer
+```
+
+## 验证改动
+
+后端单元测试：
+
+```bash
+cd backend && cargo test
+```
+
+前端纯函数单元测试（分组、路径、分批状态、格式化）：
+
+```bash
+cd frontend && npm test        # vitest，无浏览器依赖
+```
+
+功能与交互回归（需要 Podman，全部在容器里跑，不碰 3000 端口的生产实例）：
+
+```bash
+./verify/suite.sh localhost/aeroframe:latest
+```
+
+它会起三个临时实例（只读挂真实图库 + 可写挂临时卷 + 一份从真实库只读抽出来的 18 张样本库），跑 parity / batch4-ui / conflict-ui / mobile-ui / similar / livery 六套断言，最后打印通过或失败的套件。彩绘提醒那一套刻意不给排班数据源，只验「没配时怎么说」和本地关注表的读写闭环。细节和已知坑见 [verify/README.md](https://github.com/AaronZSAM101/AeroFrame/blob/main/verify/README.md)。
+
+镜像装到生产之后再冒烟一次：
+
+```bash
+podman run --rm --shm-size=1g --network podman \
+  -v "$PWD/verify:/work" -w /work --add-host=host.containers.internal:host-gateway \
+  -e CHROME_PATH=/usr/lib/chromium/chromium -e OUT_DIR=/work/out \
+  --entrypoint node docker.io/zenika/alpine-chrome:with-node prod-smoke.mjs
+```
+
+## 构建镜像
+
+```bash
+podman build -t aeroframe .
+```
+
+Docker 用户：
+
+```bash
+docker build -t aeroframe .
+```
+
+## Containerfile 说明
+
+镜像是三阶段构建：
+
+- frontend 阶段基于 `node:22-alpine`，用 `npm ci` 安装依赖并执行 `npm run build` 产出 `frontend/dist`。
+- builder 阶段基于 Rust 镜像编译后端二进制。
+- runtime 阶段基于 `debian:trixie-slim`，只放运行所需文件：后端二进制 + `frontend/dist`，由 `FRONTEND_DIR=/app/frontend/dist` 指向。
+- 前端资源不落进二进制，运行时由 actix-web 直接从磁盘读取，并对未知路径回退到 `index.html`（SPA 路由）。
+
+镜像默认值：
+
+```text
+PHOTOS_DIR=/photos
+FRONTEND_DIR=/app/frontend/dist
+PORT=80
+HOST=0.0.0.0
+READ_ONLY=false
+```
+
+## 项目结构
+
+```text
+photo-viewer/
+├── Containerfile
+├── photo-viewer-pod.yaml
+├── backend/
+│   ├── Cargo.toml
+│   ├── Cargo.lock
+│   ├── build.rs
+│   └── src/
+│       ├── main.rs
+│       ├── lib.rs
+│       ├── models.rs
+│       ├── paths.rs
+│       ├── handlers.rs
+│       ├── file_ops.rs
+│       ├── exif.rs
+│       ├── exif_edit.rs
+│       ├── hash.rs
+│       └── utils.rs
+└── frontend/
+    ├── package.json
+    ├── vite.config.ts
+    ├── index.html
+    └── src/
+        ├── api/           # axios 实例与各接口封装
+        ├── components/    # 头部、卡片、查看器、模态框
+        ├── pages/         # GalleryPage
+        ├── store/         # Redux Toolkit slice
+        ├── styles/        # 主题变量与布局
+        ├── types/         # 与后端 JSON 对应的类型
+        ├── config/        # 前端常量
+        └── utils/         # 分组、格式化、图片加载（含 *.test.ts 单元测试）
+```
+
+重构前的原生 JS 前端 `static/` 已删除，前端只保留 `frontend/`。
+
+桌面外壳在 `desktop/`：
+
+```text
+desktop/
+├── package.json
+└── src-tauri/
+    ├── Cargo.toml
+    ├── build.rs
+    ├── tauri.conf.json
+    ├── Info.plist
+    ├── icons/
+    └── src/main.rs
+```
+
+`verify/` 是验收工具：无头浏览器跑的功能/交互/性能套件和运行脚本 `verify/suite.sh`，改代码后要重新跑，详见 [verify/README.md](https://github.com/AaronZSAM101/AeroFrame/blob/main/verify/README.md)。
+
+## 技术栈
+
+后端：
+
+- Rust
+- actix-web（rustls 支持 HTTPS）
+- Tokio
+- Rayon
+- image
+- kamadak-exif
+
+前端：
+
+- TypeScript + React
+- antd 组件库
+- Vite
+- Redux Toolkit + react-redux
+- axios
+- Intersection Observer 懒加载缩略图
+- 并发受限的图片加载队列
+
+桌面外壳：
+
+- Tauri 2
+- 系统 WebView
+
+## 性能设计
+
+- 图片列表扫描时按 `mtime` 和 `size` 缓存 EXIF 元数据。
+- 相似照片扫描会复用照片目录扫描逻辑，并把结果写入后台任务进度。
+- 如设置 `PHASH_WARMUP=true`，打开照片列表后会复用同一次目录扫描结果，在后台预热相似照片所需的感知哈希缓存；默认关闭，避免普通浏览时持续读取原图。
+- 运行时状态统一存放在照片根目录的 `.photo_viewer/` 下：
+  - `meta.json`：照片 EXIF / 排序元数据缓存。
+  - `hash_cache.json`：相似照片扫描的感知哈希缓存，按 `mtime` 和 `size` 复用。
+  - `exif_overrides.json`：手动编辑的 EXIF 覆盖值；这是用户数据，不应被“刷新缓存”删除。
+- 首次计算感知哈希时会用有限并发加速，默认 `SIMILAR_SCAN_WORKERS=4`；如果缩略图已经在内存缓存中，会优先用缩略图计算，减少原图解码成本。
+- 缩略图、预览图、单图哈希、双图比较和 OCR 共用最多 4 个并发前台图片任务，缓存命中直接返回。后台扫描也通过统一解码入口限制为最多 4 个并发解码；单张图像最多 8000 万像素、单边 20000 像素，解码器分配预算为 256 MiB。
+- ExifTool / Tesseract 每次调用最多执行 25 秒，超时后终止并回收进程；输出文件受大小限制，临时文件在调用结束后删除。
+- 原图下载按 64 KiB 分块传输，传输长度取自打开的文件句柄。
+- 缩略图和预览图会缓存在内存中。
+- 前端使用 Intersection Observer，只加载接近视口的图片。
+- 图片加载队列限制并发，避免浏览器一次性加载太多图片。
+- 默认服务端构建由 actix-web 从 `FRONTEND_DIR` 读取前端静态资源；`standalone` 构建通过构建脚本内嵌前端文件。
