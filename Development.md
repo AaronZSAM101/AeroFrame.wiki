@@ -1,5 +1,11 @@
 # 开发者附录
 
+## 项目概览
+
+本项目前后端分离：`backend/` 是 Rust + actix-web 服务，`frontend/` 是 TypeScript + React + antd 单页应用。构建镜像时前端会打包成静态文件并和后端一起放进一个容器，适合在本机、NAS、家庭服务器上浏览大量照片。桌面端复用同一套服务与前端，提供原生窗口和菜单栏托盘。服务器镜像、单文件应用和桌面应用由同一仓库里的独立 workflow 分别构建；服务器镜像不包含桌面外壳依赖。
+
+单文件应用和桌面应用的源码构建见 [单文件应用](https://github.com/AaronZSAM101/AeroFrame/wiki/Single-File-App) 和 [桌面应用](https://github.com/AaronZSAM101/AeroFrame/wiki/Desktop-App)。
+
 ## 支持的图片格式
 
 JPG、PNG、WebP、TIFF、RAW（CR2 / CR3 / NEF / ARW / DNG / ORF / RW2 等，取内嵌预览图）
@@ -50,6 +56,24 @@ date-asc / date-desc / name-asc / name-desc / size-desc
 ```
 
 查看器路由会把当前状态写入 URL 查询参数，例如 `sort`、`view`、`scale`、`q`、`collapse`、`open`、`closed`。
+
+## 本地直接运行
+
+适合已经拿到二进制文件，或者自己会 `cargo build` 的用户。
+
+默认服务端构建从磁盘读取前端资源，需要指向已经构建好的 `frontend/dist`；`standalone` 构建将网页嵌入程序：
+
+```bash
+PHOTOS_DIR=/你的照片目录 PORT=3000 FRONTEND_DIR=./frontend/dist ./photo-viewer
+```
+
+然后打开：
+
+```text
+http://localhost:3000
+```
+
+本地运行默认是 HTTP，不需要证书。
 
 ## 本地开发
 
