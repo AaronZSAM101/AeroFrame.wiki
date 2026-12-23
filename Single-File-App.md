@@ -14,7 +14,9 @@ M 系列芯片的 Mac 请使用 `macos-arm64`，其中启动器和内置服务�
 
 首次启动会出现系统文件夹选择器，选择照片目录后自动打开浏览器。页面中的「目录」可以重新选择文件夹，也支持手动输入路径。选择取消时会打开空图库和目录设置，方便稍后继续。Linux 的系统选择器使用桌面环境的 XDG Desktop Portal；无可用选择器时可手动输入路径。
 
-程序内嵌完整网页资源，基础 JPG/PNG/WebP/TIFF 浏览无需安装 Node、Rust、容器或独立服务器。RAW 内嵌预览及部分镜头元数据依赖可选的 ExifTool；OCR 依赖可选的 Tesseract，写回原图 EXIF 依赖 ExifTool。相关工具应在系统 PATH 中，安装后重启应用以重新探测。
+左上角可切换“筛图模式 / 成片模式”，通过对应工作区的“目录”分别保存照片库。筛图和全尺寸 RAW 的操作见 [筛图工作流](https://github.com/AaronZSAM101/AeroFrame/wiki/Culling)。
+
+程序内嵌完整网页资源，基础 JPG/PNG/WebP/TIFF 浏览无需安装 Node、Rust、容器或独立服务器。RAW 全尺寸解码使用内置 rawler；RAW 内嵌预览及部分镜头元数据依赖可选的 ExifTool；OCR 依赖可选的 Tesseract，写回原图 EXIF 依赖 ExifTool。相关工具应在系统 PATH 中，安装后重启应用以重新探测。
 
 单文件应用与服务器版共用前端及 EXIF 读取逻辑。首次读取图库时先显示照片，后台提取的 EXIF 会自动更新到列表和大图信息面板。基础 EXIF 读取使用内置解析器。
 

@@ -27,6 +27,8 @@ python3 ops/package-desktop.py --target aarch64-apple-darwin --label macos-arm64
 
 `prepare-desktop-sidecar.py` 会先构建前端，再构建带 `standalone` 特性的本地服务并放到 Tauri 期望的位置；前端已经构建过时可以加 `--skip-frontend`。构建需要 Node 22、Rust 1.97.1 与 Xcode Command Line Tools。产物位于 `desktop/src-tauri/target/<target>/release/bundle/macos/AeroFrame Desktop.app`，`package-desktop.py` 会生成带 SHA256 校验和的 `dist/AeroFrame-Desktop-<label>.zip` 和 `.dmg`。`.github/workflows/desktop.yml` 在 macOS 的两种架构上执行这套构建和 `verify/desktop-smoke.py`；打 `v*` 标签时把安装包附到 GitHub Release。
 
+左上角可切换“筛图模式 / 成片模式”。进入对应模式后点击“目录”分别配置照片库，操作说明见 [筛图工作流](https://github.com/AaronZSAM101/AeroFrame/wiki/Culling)。
+
 ## 打包与分发
 
 macOS 应用包使用 `codesign --force --deep --sign -` 做 ad-hoc 签名，校验通过后生成 zip 和包含 Applications 快捷方式的 DMG，不依赖 Apple Developer 账号、证书或公证。首次从网络下载后打开时，macOS 可能要求在「系统设置 → 隐私与安全性」中放行。

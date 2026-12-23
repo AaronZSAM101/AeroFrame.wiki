@@ -8,22 +8,35 @@
 
 ## 支持的图片格式
 
-JPG、PNG、WebP、TIFF、RAW（CR2 / CR3 / NEF / ARW / DNG / ORF / RW2 等，取内嵌预览图）
+JPG、PNG、WebP、TIFF、RAW（CR2 / CR3 / NEF / ARW / DNG / ORF / RW2 等）。RAW 的缩略图和普通预览使用内嵌 JPEG，100% 和自定义缩放通过 rawler 0.8.0 加载全尺寸解码结果。
+
+## 工作区
+
+`/finished/` 为成片工作区，`/culling/` 为筛图工作区。后端为每个工作区分别初始化 `AppState`，通过 Actix scope 注入独立状态；公共 API 与图片路由由同一份注册函数提供。例如 `/finished/api/photos` 和 `/culling/api/photos` 分别读取对应目录，文件操作、标签、拍摄点和各类缓存使用各自上下文。根级旧 API 和照片路由继续指向成片工作区。
+
+前端切换模式时导航到目标工作区的 URL，各页面根据路径确定接口和图片资源前缀。浏览偏好与最近页面按工作区保存；切换前等待待保存标签完成，并取消在途 RAW 请求。`library.json`、`culling-library.json`、`workspace.json` 保存目录与默认模式，目录环境变量优先。
 
 ## API 端点
+
+下表列出公共后缀；可加 `/finished` 或 `/culling` 前缀选择工作区。
 
 | 路由 | 说明 |
 ---|---
 | `GET /` | 前端页面 |
-| `GET /view/:path` | 可刷新查看器路由 |
-| `GET /api/config` | 前端配置 |
-| `GET /api/photos?sort=` | 照片列表 JSON；响应头 `x-scan-errors` / `x-scan-truncated` 报告部分扫描失败与截断 |
+| `GET /view/:path` | 独立单张查看页，支持直接访问和刷新 |
+| `GET /cull/:path` | 当前文件夹筛图页，支持直接访问和刷新 |
+| `GET /api/config` | 前端配置，含 `workspace`、`photosDir`、`preferredWorkspace` |
+| `POST /api/admin/workspace` | 保存启动模式：`{workspace: "finished" \| "culling"}` |
+| `GET /api/photos?sort=` | 照片列表 JSON，包含 `rating`（0–5）和 `keep`；响应头 `x-scan-errors` / `x-scan-truncated` 报告部分扫描失败与截断 |
 | `GET /api/scan/status` | 最近一次目录扫描的错误、截断与计数 |
 | `GET /api/folders` | 照片库内的目录列表 |
 | `POST /api/cache/refresh` | 清空缩略图 / 预览图内存缓存 |
 | `GET /photos/:path` | 原图 |
 | `GET /thumb/:path` | 缩略图 |
-| `GET /preview/:path` | 预览图 |
+| `GET /preview/:path` | 最大 2400px 预览图 |
+| `POST /api/raw/cancel` | 用 `{id}` 取消带同一 `request_id` 的全尺寸 RAW 请求（含排队任务） |
+| `GET /full/:path` | 全尺寸 RAW 的 sRGB JPEG；校验路径和输入大小后流式返回，解码失败关闭流，客户端保留预览 |
+| `POST /api/cull` | 更新星级或保留标记：`{src, rating?, keep?}`；返回 `{src, rating, keep}`；只读模式返回 403 |
 | `POST /api/stage` | 暂存文件操作 |
 | `GET /api/stage/list` | 待执行操作列表 |
 | `POST /api/stage/remove/{id}` | 撤销一个待执行操作 |
@@ -55,7 +68,7 @@ JPG、PNG、WebP、TIFF、RAW（CR2 / CR3 / NEF / ARW / DNG / ORF / RW2 等，�
 date-asc / date-desc / name-asc / name-desc / size-desc
 ```
 
-查看器路由会把当前状态写入 URL 查询参数，例如 `sort`、`view`、`scale`、`q`、`collapse`、`open`、`closed`。
+图库状态写入 URL 查询参数，例如 `sort`、`view`、`scale`、`q`、`cull`、`collapse`、`open`、`closed`。页面切换使用 `pushState`，页内翻图使用 `replaceState`，前进后退通过 `popstate` 同步。筛图工作集为当前照片的直接父文件夹。
 
 ## 本地直接运行
 
@@ -255,11 +268,14 @@ desktop/
   - `meta.json`：照片 EXIF / 排序元数据缓存。
   - `hash_cache.json`：相似照片扫描的感知哈希缓存，按 `mtime` 和 `size` 复用。
   - `exif_overrides.json`：手动编辑的 EXIF 覆盖值；这是用户数据，不应被“刷新缓存”删除。
+  - `cull_tags.json`：每张照片的星级和保留标记，属于需备份的用户数据。移动和重命名迁移标签；复制清空目标标签；删除移除标签；回收站恢复使用默认标签；EXIF 编辑保留标签。
 - 首次计算感知哈希时会用有限并发加速，默认 `SIMILAR_SCAN_WORKERS=4`；如果缩略图已经在内存缓存中，会优先用缩略图计算，减少原图解码成本。
 - 缩略图、预览图、单图哈希、双图比较和 OCR 共用最多 4 个并发前台图片任务，缓存命中直接返回。后台扫描也通过统一解码入口限制为最多 4 个并发解码；单张图像最多 8000 万像素、单边 20000 像素，解码器分配预算为 256 MiB。
 - ExifTool / Tesseract 每次调用最多执行 25 秒，超时后终止并回收进程；输出文件受大小限制，临时文件在调用结束后删除。
 - 原图下载按 64 KiB 分块传输，传输长度取自打开的文件句柄。
 - 缩略图和预览图会缓存在内存中。
+- 全尺寸 RAW 在可取消的子进程中串行解码；90 秒超时包含排队时间。输入上限 512 MiB、8000 万像素及单边 20000 像素，JPEG 内存缓存上限 96 MiB。缓存按完整路径、纳秒级修改时间和文件大小区分版本；刷新缓存与切库时清理。RAW 任务独立于普通预览的 256 MiB 解码预算，开发中间数据可占用更多内存。
+- rawler 固定为 0.8.0（LGPL-2.1），打包附库源码、许可证及应用源码，详见源码仓库 `THIRD_PARTY_NOTICES.md`。
 - 前端使用 Intersection Observer，只加载接近视口的图片。
 - 图片加载队列限制并发，避免浏览器一次性加载太多图片。
 - 默认服务端构建由 actix-web 从 `FRONTEND_DIR` 读取前端静态资源；`standalone` 构建通过构建脚本内嵌前端文件。

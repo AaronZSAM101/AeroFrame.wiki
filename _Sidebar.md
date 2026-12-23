@@ -5,6 +5,7 @@
 **开始使用**
 
 - [功能说明](https://github.com/AaronZSAM101/AeroFrame/wiki/Features)
+- [筛图工作流](https://github.com/AaronZSAM101/AeroFrame/wiki/Culling)
 - [先选一种部署方式](https://github.com/AaronZSAM101/AeroFrame/wiki/Choosing-a-Deployment)
 - [单文件应用](https://github.com/AaronZSAM101/AeroFrame/wiki/Single-File-App)
 - [桌面应用](https://github.com/AaronZSAM101/AeroFrame/wiki/Desktop-App)
