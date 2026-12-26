@@ -3,7 +3,8 @@
 如果你只是自己电脑上用：
 
 - macOS 推荐桌面版：原生窗口，关闭窗口后留在菜单栏，不需要浏览器。
-- 其他情况推荐本地直接运行或 Podman / Docker，不需要证书，浏览器打开 `http://localhost:3000`。
+- Windows 和 Linux 可下载[桌面应用](https://github.com/AaronZSAM101/AeroFrame/wiki/Desktop-App)，解压后运行。
+- 希望在浏览器中使用可选[单文件应用](https://github.com/AaronZSAM101/AeroFrame/wiki/Single-File-App)。
 
 如果你在群晖 NAS 上用：
 

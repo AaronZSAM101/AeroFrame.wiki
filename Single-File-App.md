@@ -1,6 +1,6 @@
 # 单文件应用
 
-在 Releases 中选择对应平台的压缩包。macOS 解压后将 `AeroFrame.app` 拖入「应用程序」并双击打开；Windows 运行 `AeroFrame.exe`；Linux 运行 `AeroFrame`。macOS 和 Windows 均使用网页端的 AeroFrame 图标。
+在 [Releases](https://github.com/AaronZSAM101/AeroFrame/releases) 中选择对应平台的压缩包。macOS 解压后将 `AeroFrame.app` 拖入「应用程序」并双击打开；Windows 运行 `AeroFrame.exe`；Linux 运行 `AeroFrame`。macOS 和 Windows 均使用网页端的 AeroFrame 图标。
 
 | 文件 | 平台 |
 | --- | --- |
@@ -38,4 +38,4 @@ npm --prefix frontend run build
 cargo build --release --locked --manifest-path backend/Cargo.toml --features standalone
 ```
 
-发布流程在 `.github/workflows/standalone.yml`：PR 验证、手动构建提供 Actions artifacts，推送 `v*` 标签时将五个平台的压缩包及 SHA256 校验和附到 GitHub Release。macOS 包含一个 `.app` 应用，内置启动器、服务和图标；Windows 和 Linux 各包含一个可执行文件。图标由 `ops/generate-app-icons.py` 在 macOS 上从品牌 SVG 生成。下载后可以用校验和文件核对完整性。
+五个平台的压缩包及 SHA-256 校验文件由 [Release 工作流](https://github.com/AaronZSAM101/AeroFrame/wiki/Development#构建与发布)统一生成。macOS 包含一个 `.app` 应用，内置启动器、服务和图标；Windows 和 Linux 各包含一个可执行文件。图标由 `ops/generate-app-icons.py` 在 macOS 上从品牌 SVG 生成。下载后可以用校验和文件核对完整性。

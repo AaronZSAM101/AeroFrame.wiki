@@ -1,6 +1,6 @@
 # AeroFrame Wiki
 
-这里收录 AeroFrame 的详细部署、配置和开发文档。项目简介、下载和快速开始请见 [README](https://github.com/AaronZSAM101/AeroFrame#readme)。
+这里收录 AeroFrame 的详细部署、配置和开发文档。[下载 AeroFrame](https://github.com/AaronZSAM101/AeroFrame/releases) · [构建与发布](https://github.com/AaronZSAM101/AeroFrame/wiki/Development#构建与发布)
 
 ## 开始使用
 

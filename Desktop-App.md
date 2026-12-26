@@ -1,8 +1,8 @@
 # 桌面应用
 
-桌面版用系统 WebView 打开与单文件版相同的网页，本地服务仍由 `backend/` 提供，不经过浏览器。当前提供 macOS 版本，Windows 和 Linux 的桌面外壳后续补齐。
+从 [Releases](https://github.com/AaronZSAM101/AeroFrame/releases) 下载以 `AeroFrame-Desktop-` 开头的安装包。首次启动时选择照片目录。左上角可切换筛图模式和成片模式，两个模式可分别设置目录。详见[筛图工作流](https://github.com/AaronZSAM101/AeroFrame/wiki/Culling)。
 
-在 Releases 中下载对应芯片的 DMG（推荐）或压缩包：
+## macOS
 
 | 文件 | 平台 |
 | --- | --- |
@@ -14,6 +14,25 @@
 打开 DMG 后将 `AeroFrame Desktop.app` 拖入「应用程序」；使用 zip 时先解压，再做同样的拖入操作。首次启动如果没有保存过照片目录，会打开空图库和目录设置，可点「浏览文件夹…」或手动输入路径。关闭窗口后应用留在菜单栏；点击菜单栏图标选择「显示主窗口」「检查更新」或「退出 AeroFrame」，也可以按 Cmd+Q 退出。关闭窗口不会停止本地服务。
 
 桌面版优先监听 `127.0.0.1:47821` 到 `47840` 之间的空闲端口，使主题、GPS 图源、浏览偏好等 `localStorage` 数据在多次启动之间保留；这些偏好与浏览器打开单文件版时按端口分开存放。照片目录、EXIF 缓存、ExifTool / Tesseract 的用法和数据目录与单文件版相同；日志位于 `~/Library/Logs/AeroFrame/app.log`。桌面应用使用 ad-hoc 签名，不依赖 Apple Developer 账号或公证。
+
+## Windows 和 Linux
+
+从 [Release 工作流](https://github.com/AaronZSAM101/AeroFrame/actions/workflows/desktop.yml) 下载手动构建或版本标签对应的桌面测试包。完整解压后保留同目录的 `aeroframe-server` 和 `Sources`。
+
+- Windows x64 使用 `AeroFrame-Desktop-windows-x64.zip`，运行 `aeroframe-desktop.exe`，需要 WebView2 Runtime。
+- Linux x64 / ARM64 使用 `AeroFrame-Desktop-linux-x64.tar.gz` 或 `AeroFrame-Desktop-linux-arm64.tar.gz`，运行 `./aeroframe-desktop`。构建基于 Ubuntu 24.04，需要 WebKitGTK 4.1、GTK 3 和 Ayatana AppIndicator。
+
+这两个平台关闭主窗口即退出。
+
+## 自动更新
+
+带版本号的桌面应用在启动后检查 GitHub 稳定版，也可从托盘选择「检查更新」。发现适用于本机的新版本时，可以「本次跳过」或「立即更新」。确认后，窗口标题显示下载进度，应用校验大小和 SHA-256，退出并替换后重启。Apple 芯片上的 Intel 版优先获取 arm64 更新。开发构建 `0.0.0` 仅手动检查。
+
+更新需要安装目录可写和 curl。Windows 和 Linux 便携版还需要系统 tar，Windows 使用 PowerShell。请为便携包保留独立目录，更新会替换主程序、内置服务和随包的 Sources。网络不可用时可以继续浏览本地照片。
+
+macOS 首次安装可选 DMG，自动更新使用 ZIP。单文件应用和服务器请按各自的部署方式升级。
+
+## 在 macOS 上从源码构建
 
 从源码构建（Apple Silicon；Intel 将 `aarch64-apple-darwin` / `macos-arm64` 换成 `x86_64-apple-darwin` / `macos-x64`）：
 
@@ -27,20 +46,8 @@ python3 ops/package-desktop.py --target aarch64-apple-darwin --label macos-arm64
 
 `prepare-desktop-sidecar.py` 会先构建前端，再构建带 `standalone` 特性的本地服务并放到 Tauri 期望的位置；前端已经构建过时可以加 `--skip-frontend`。构建需要 Node 22、Rust 1.97.1 与 Xcode Command Line Tools。产物位于 `desktop/src-tauri/target/<target>/release/bundle/macos/AeroFrame Desktop.app`，`package-desktop.py` 会生成带 SHA256 校验和的 `dist/AeroFrame-Desktop-<label>.zip` 和 `.dmg`。`.github/workflows/desktop.yml` 在 macOS 的两种架构上执行这套构建和 `verify/desktop-smoke.py`；打 `v*` 标签时把安装包附到 GitHub Release。
 
-左上角可切换“筛图模式 / 成片模式”。进入对应模式后点击“目录”分别配置照片库，操作说明见 [筛图工作流](https://github.com/AaronZSAM101/AeroFrame/wiki/Culling)。
-
 ## 打包与分发
 
 macOS 应用包使用 `codesign --force --deep --sign -` 做 ad-hoc 签名，校验通过后生成 zip 和包含 Applications 快捷方式的 DMG，不依赖 Apple Developer 账号、证书或公证。首次从网络下载后打开时，macOS 可能要求在「系统设置 → 隐私与安全性」中放行。
 
-推送语义化版本标签（例如 `v0.2.0`）时，标签版本会写入应用包版本，构建产物会附到 GitHub Release。PR 和手动构建继续产出 ad-hoc 测试包，供本地验证。
-
-## 自动更新
-
-桌面应用启动时会在后台检查 GitHub Releases，托盘菜单里也有「检查更新」。发现比当前版本新、且带有当前架构 `AeroFrame-Desktop-macos-*.zip` 的发布时，会询问是否更新；确认后下载压缩包、校验 SHA256、解压并替换整个 `AeroFrame Desktop.app`，然后自动重启。选择「本次跳过」只跳过本次启动。更新的是整个桌面应用，内置服务和前端会一起升级，照片与设置数据保留在原位置。
-
-当前更新源是公开仓库 `AaronZSAM101/AeroFrame`，不需要 GitHub token。启动时的自动检查只对版本号不是 `0.0.0` 的构建生效；本地默认构建 `0.0.0` 时可以用托盘菜单手动检查。自动更新依赖 Release 中提供对应 zip 和 `.sha256` 文件；如果仓库以后改为私有，需要在应用里另行增加 GitHub token 支持。
-
-自动更新继续下载 zip 资产；DMG 用于首次安装。
-
-自动更新只作用于 macOS 桌面应用，单文件应用和服务器版仍按各自的发布方式升级。
+版本号、测试包和发布步骤见[构建与发布](https://github.com/AaronZSAM101/AeroFrame/wiki/Development#构建与发布)。

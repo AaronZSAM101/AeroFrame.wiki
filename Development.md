@@ -2,13 +2,13 @@
 
 ## 项目概览
 
-本项目前后端分离：`backend/` 是 Rust + actix-web 服务，`frontend/` 是 TypeScript + React + antd 单页应用。构建镜像时前端会打包成静态文件并和后端一起放进一个容器，适合在本机、NAS、家庭服务器上浏览大量照片。桌面端复用同一套服务与前端，提供原生窗口和菜单栏托盘。服务器镜像、单文件应用和桌面应用由同一仓库里的独立 workflow 分别构建；服务器镜像不包含桌面外壳依赖。
+本项目前后端分离：`backend/` 是 Rust + actix-web 服务，`frontend/` 是 TypeScript + React + antd 单页应用。构建镜像时前端会打包成静态文件并和后端一起放进一个容器，适合在本机、NAS、家庭服务器上浏览大量照片。桌面端复用同一套服务与前端，提供原生窗口和菜单栏托盘。Release 统一打包单文件应用和桌面应用，并调用 Docker 工作流构建服务器镜像。
 
 单文件应用和桌面应用的源码构建见 [单文件应用](https://github.com/AaronZSAM101/AeroFrame/wiki/Single-File-App) 和 [桌面应用](https://github.com/AaronZSAM101/AeroFrame/wiki/Desktop-App)。
 
 ## 支持的图片格式
 
-JPG、PNG、WebP、TIFF、RAW（CR2 / CR3 / NEF / ARW / DNG / ORF / RW2 等）。RAW 的缩略图和普通预览使用内嵌 JPEG，100% 和自定义缩放通过 rawler 0.8.0 加载全尺寸解码结果。
+JPG、PNG、WebP、TIFF、RAW（CR2 / CR3 / NEF / ARW / DNG / ORF / RW2 等）。RAW 的缩略图和普通预览使用内嵌 JPEG，100% 查看优先使用合适的相机 JPEG，也可通过 rawler 解码 RAW。详见 [筛图工作流](https://github.com/AaronZSAM101/AeroFrame/wiki/Culling)。
 
 ## 工作区
 
@@ -147,6 +147,18 @@ podman run --rm --shm-size=1g --network podman \
   -e CHROME_PATH=/usr/lib/chromium/chromium -e OUT_DIR=/work/out \
   --entrypoint node docker.io/zenika/alpine-chrome:with-node prod-smoke.mjs
 ```
+
+## 构建与发布
+
+### 从网页发布
+
+打开 [Release](https://github.com/AaronZSAM101/AeroFrame/actions/workflows/desktop.yml) → Run workflow，选择 `main`，在 `version` 输入 `v0.2.0` 或 `v0.2.0-beta.3` 等版本号。工作流自动为本次运行的提交创建标签。已有标签仅在提交一致时复用。留空版本号可在任意分支打包测试，不创建标签、发布版本或推送镜像。
+
+### 标签与构建缓存
+
+PR 和主分支的 CI 集中执行前端、服务端和桌面壳测试。推送版本标签（如 `v0.2.0-beta.3`）后，Release 的 `dispatch` 任务启动 `build` 任务。已进入 main 的提交共享主分支缓存，其他提交使用标签隔离的缓存。构建会校验标签对应的提交，Beta 关闭后端完整 LTO，正式版保留完整 LTO。
+
+每次发布生成五个平台的桌面包和单文件包，并发布双架构 Docker 镜像。Linux 桌面包复用同架构 Ubuntu 22.04 单文件包中的服务端，在 Ubuntu 24.04 验证窗口和服务启动。
 
 ## 构建镜像
 
