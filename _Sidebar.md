@@ -16,6 +16,7 @@
 - [群晖 NAS 部署](https://github.com/AaronZSAM101/AeroFrame/wiki/Synology-NAS)
 - [环境变量说明](https://github.com/AaronZSAM101/AeroFrame/wiki/Environment-Variables)
 - [HTTPS 和公网访问](https://github.com/AaronZSAM101/AeroFrame/wiki/HTTPS-and-Public-Access)
+- [照片库扫描与忽略规则](https://github.com/AaronZSAM101/AeroFrame/wiki/Photo-Library-Scanning)
 
 **其他**
 

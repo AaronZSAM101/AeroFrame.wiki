@@ -15,6 +15,9 @@ A：设置 `READ_ONLY=true`，并把照片目录用只读方式挂载，例如 `
 **Q：换端口怎么做？**  
 A：如果用镜像默认配置，容器端口是 `80`，改宿主机端口即可，例如 `8080:80`。如果你设置了 `PORT=3000`，就要映射到容器端口 `3000`。
 
+**Q：画廊里出现 `._` 开头、打不开的假照片，或者 NAS 上同一张照片显示好几遍？**  
+A：那是 macOS AppleDouble 文件（`._<原名>`）或 NAS 缩略图缓存里的真 JPEG 被扫进了图库。新版本会自动忽略这些系统元数据名字，刷新列表即可；完整规则和排查步骤见[照片库扫描与忽略规则](https://github.com/AaronZSAM101/AeroFrame/wiki/Photo-Library-Scanning)。
+
 **Q：HEIC 支持吗？**  
 A：暂不支持。当前支持 JPG、PNG、WebP、TIFF。
 
